@@ -2,7 +2,6 @@ package com.example.demo.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import org.springframework.http.HttpMethod;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -23,7 +22,22 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
-            .csrf(csrf -> csrf.disable())
+            .csrf(csrf -> {
+                csrf.spa();
+
+                // CSRF para operaciones con refresh cookie
+                csrf.requireCsrfProtectionMatcher(request ->
+                    "POST".equals(request.getMethod()) &&
+                    (
+                        "/api/auth/refresh".equals(
+                            request.getServletPath()
+                        ) ||
+                        "/api/auth/logout".equals(
+                            request.getServletPath()
+                        )
+                    )
+                );
+            })
 
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
@@ -33,36 +47,36 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
-                // Swagger
                 .requestMatchers(
                     "/doc/**",
                     "/swagger-ui/**",
                     "/v3/api-docs/**"
                 ).permitAll()
 
-                // Registro y login
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/auth/csrf"
+                ).permitAll()
+
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/registro",
-                    "/api/auth/login"
+                    "/api/auth/login",
+                    "/api/auth/refresh",
+                    "/api/auth/logout"
                 ).permitAll()
 
-                // Consultas públicas del catálogo
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/api/productos",
                     "/api/productos/**",
-                    "/api/categorias",
                     "/api/categorias/**"
                 ).permitAll()
 
-                // Modificaciones exclusivas del ADMIN
                 .requestMatchers(
                     "/api/productos/**",
                     "/api/categorias/**"
                 ).hasRole("ADMIN")
 
-                // Cualquier otra ruta requiere autenticación
                 .anyRequest().authenticated()
             )
 
@@ -94,4 +108,3 @@ public class SecurityConfig {
         return converter;
     }
 }
-

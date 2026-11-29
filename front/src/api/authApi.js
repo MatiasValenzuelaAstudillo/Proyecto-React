@@ -32,3 +32,82 @@ export async function iniciarSesion(email, password) {
 
   return datos;
 }
+
+
+async function obtenerCsrfToken() {
+  const respuesta = await fetch('/api/auth/csrf', {
+    credentials: 'same-origin',
+    cache: 'no-store'
+  });
+
+  if (!respuesta.ok) {
+    throw new Error('No se pudo obtener la protección CSRF.');
+  }
+
+  const cookie = document.cookie
+    .split('; ')
+    .find(c => c.startsWith('XSRF-TOKEN='));
+
+  if (!cookie) {
+    throw new Error('No se encontró el token CSRF.');
+  }
+
+  return decodeURIComponent(
+    cookie.substring('XSRF-TOKEN='.length)
+  );
+}
+
+// Evita dos renovaciones simultáneas dentro de la aplicación.
+let renovacionEnCurso = null;
+
+export function renovarSesion() {
+  if (renovacionEnCurso) {
+    return renovacionEnCurso;
+  }
+
+  renovacionEnCurso = (async () => {
+    const csrf = await obtenerCsrfToken();
+
+    const respuesta = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'X-XSRF-TOKEN': csrf
+      }
+    });
+
+    // No existe una sesión que recuperar.
+    if (respuesta.status === 401) {
+      return null;
+    }
+
+    if (!respuesta.ok) {
+      throw new Error(
+        `Error al renovar la sesión: ${respuesta.status}`
+      );
+    }
+
+    return respuesta.json();
+  })().finally(() => {
+    renovacionEnCurso = null;
+  });
+
+  return renovacionEnCurso;
+}
+
+export async function cerrarSesionEnServidor() {
+  const csrf = await obtenerCsrfToken();
+
+  const respuesta = await fetch('/api/auth/logout', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'X-XSRF-TOKEN': csrf
+    }
+  });
+
+  if (!respuesta.ok) {
+    throw new Error('No se pudo cerrar la sesión.');
+  }
+}
+

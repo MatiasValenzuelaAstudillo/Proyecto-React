@@ -9,8 +9,11 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { iniciarSesion } from '../api/authApi';
 
 vi.mock('../api/authApi', () => ({
-  iniciarSesion: vi.fn()
+  iniciarSesion: vi.fn(),
+  renovarSesion: vi.fn().mockResolvedValue(null),
+  cerrarSesionEnServidor: vi.fn().mockResolvedValue(undefined)
 }));
+
 
 function EstadoUsuario() {
   const { usuario } = useAuth();

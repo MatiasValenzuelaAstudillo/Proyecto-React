@@ -1,23 +1,27 @@
+
 import {
   createContext,
   useContext,
+  useEffect,
   useState
 } from 'react';
 
-import { iniciarSesion } from '../api/authApi';
+import {
+  iniciarSesion,
+  renovarSesion,
+  cerrarSesionEnServidor
+} from '../api/authApi';
 
-// Creamos el contexto de autenticación
 const AuthContext = createContext(null);
 
-// Proveedor de autenticación
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null);
   const [token, setToken] = useState(null);
 
-  // Iniciar sesión
-  const login = async (email, password) => {
-    const datos = await iniciarSesion(email, password);
+  const [cargandoSesion, setCargandoSesion] = useState(true);
+  const [errorSesion, setErrorSesion] = useState('');
 
+  const guardarSesion = (datos) => {
     setUsuario({
       id: datos.id,
       nombre: datos.nombre,
@@ -26,12 +30,51 @@ export function AuthProvider({ children }) {
     });
 
     setToken(datos.accessToken);
+    setErrorSesion('');
+  };
+
+  // Recuperar la sesión al abrir o recargar React
+  useEffect(() => {
+    let activo = true;
+
+    renovarSesion()
+      .then(datos => {
+        if (activo && datos?.accessToken) {
+          guardarSesion(datos);
+        }
+      })
+      .catch(error => {
+        if (activo) {
+          console.error('Error al recuperar sesión:', error);
+          setErrorSesion(
+            'No se pudo comprobar la sesión.'
+          );
+        }
+      })
+      .finally(() => {
+        if (activo) {
+          setCargandoSesion(false);
+        }
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  // Inicio de sesión
+  const login = async (email, password) => {
+    const datos = await iniciarSesion(email, password);
+
+    guardarSesion(datos);
 
     return datos;
   };
 
-  // Cerrar sesión
-  const logout = () => {
+  // Cierre de sesión en el backend y frontend
+  const logout = async () => {
+    await cerrarSesionEnServidor();
+
     setUsuario(null);
     setToken(null);
   };
@@ -43,7 +86,9 @@ export function AuthProvider({ children }) {
         token,
         login,
         logout,
-        autenticado: Boolean(token)
+        autenticado: Boolean(token),
+        cargandoSesion,
+        errorSesion
       }}
     >
       {children}
@@ -51,7 +96,6 @@ export function AuthProvider({ children }) {
   );
 }
 
-// Hook para acceder al contexto
 export function useAuth() {
   const contexto = useContext(AuthContext);
 
