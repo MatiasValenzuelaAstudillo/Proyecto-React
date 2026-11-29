@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useProductosOpcional } from '../context/ProductosContext';
 
 import {
   listarProductosAdmin,
@@ -21,6 +22,8 @@ const formularioInicial = {
 
 export default function Administracion() {
   const { usuario, token } = useAuth();
+  const recargarCatalogo =
+    useProductosOpcional()?.recargarProductos;
 
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -163,6 +166,7 @@ export default function Administracion() {
 
       const actualizados = await listarProductosAdmin();
       setProductos(actualizados);
+      await recargarCatalogo?.();
 
       setFormulario(formularioInicial);
       setProductoEditandoId(null);
@@ -200,6 +204,7 @@ export default function Administracion() {
 
       const actualizados = await listarProductosAdmin();
       setProductos(actualizados);
+      await recargarCatalogo?.();
 
       if (productoEditandoId === producto.idProducto) {
         setProductoEditandoId(null);
