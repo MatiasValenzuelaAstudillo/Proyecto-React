@@ -111,3 +111,40 @@ export async function cerrarSesionEnServidor() {
   }
 }
 
+export async function registrarUsuario(nombre, email, password) {
+  const API_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+
+  let respuesta;
+
+  try {
+    respuesta = await fetch(`${API_URL}/auth/registro`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        nombre,
+        email,
+        password
+      })
+    });
+  } catch {
+    throw new Error('No se pudo conectar con el servidor.');
+  }
+
+  if (respuesta.status === 409) {
+    throw new Error('Este correo ya está registrado.');
+  }
+
+  if (respuesta.status === 400) {
+    throw new Error('Revisa los datos ingresados.');
+  }
+
+  if (!respuesta.ok) {
+    throw new Error('No se pudo completar el registro.');
+  }
+
+  return respuesta.json();
+}
+
+

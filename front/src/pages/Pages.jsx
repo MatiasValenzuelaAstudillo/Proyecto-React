@@ -1,10 +1,36 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { formatoCLP } from '../data/productos';
 import { useProductos } from '../context/ProductosContext';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { registrarUsuario } from '../api/authApi';
 import ProductCard from '../components/ProductCard';
+
+
+function AuthLayout({ title, subtitle, children }) {
+  return (
+    <main
+      className="container"
+      style={{ padding: '40px 20px' }}
+    >
+      <section
+        className="auth-card"
+        style={{
+          maxWidth: '480px',
+          margin: '0 auto'
+        }}
+      >
+        <div className="auth-header">
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
+
+        {children}
+      </section>
+    </main>
+  );
+}
 
 export function Home() { return <main><section className="hero container"><div className="hero-copy"><span className="eyebrow">Frescura que se nota</span><h1>Del campo a tu mesa, <em>con cariño.</em></h1><p>Productos frescos, naturales y de origen local para alimentar los momentos que importan.</p><Link to="/productos" className="btn btn-primary">Explorar productos <span>→</span></Link></div><div className="hero-art"><div className="hero-circle"><img src="/assets/img/manzanas-fuji.jpg" alt="Manzanas frescas" /></div><div className="floating-card"><strong>100%</strong><span>fresco y local</span></div></div></section><section className="values container"><div><span>01</span><h3>Directo del campo</h3><p>Trabajamos con productores locales para que recibas lo mejor.</p></div><div><span>02</span><h3>Calidad natural</h3><p>Seleccionamos cada producto con cuidado y compromiso.</p></div><div><span>03</span><h3>Para tu hogar</h3><p>Tu compra llega con la frescura y el sabor que mereces.</p></div></section></main>; }
 
@@ -103,6 +129,7 @@ export function Login() {
   const passwordRef = useRef(null);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const clearError = (field) => {
@@ -170,6 +197,11 @@ export function Login() {
         className="auth-form"
         noValidate
       >
+        {location.state?.registroExitoso && (
+          <p role="status">
+            Cuenta creada correctamente. Ahora puedes iniciar sesión.
+          </p>
+        )}
         <label>
           Correo electrónico
           <input
@@ -234,8 +266,132 @@ export function Login() {
   );
 }
 
-export function Registro() { const [nombre, setNombre] = useState(''); const [email, setEmail] = useState(''); const navigate = useNavigate(); const submit = (e) => { e.preventDefault(); localStorage.setItem('usuario', JSON.stringify({ nombre, email })); navigate('/perfil'); }; return <AuthLayout title="Bienvenido a casa" subtitle="Crea tu cuenta y disfruta de lo mejor del campo."><form onSubmit={submit} className="auth-form"><label>Nombre completo<input required value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" /></label><label>Correo electrónico<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></label><label>Contraseña<input type="password" required minLength="4" placeholder="Crea una contraseña" /></label><button className="btn btn-primary btn-full">Crear mi cuenta</button><p className="auth-switch">¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p></form></AuthLayout>; }
-function AuthLayout({ title, subtitle, children }) { return <main className="auth-page container"><div className="auth-card"><div className="auth-brand"><span className="eyebrow">HuertoHogar</span><h1>{title}</h1><p>{subtitle}</p></div>{children}</div></main>; }
+
+export function Registro() {
+  const [nombre, setNombre] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  const navigate = useNavigate();
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!nombre.trim()) {
+      setError('Debes ingresar tu nombre.');
+      return;
+    }
+
+    if (password.length < 8 || password.length > 64) {
+      setError(
+        'La contraseña debe tener entre 8 y 64 caracteres.'
+      );
+      return;
+    }
+
+    setCargando(true);
+
+    try {
+      await registrarUsuario(
+        nombre.trim(),
+        email.trim(),
+        password
+      );
+
+      // Registro completado correctamente
+      navigate('/login', {
+        replace: true,
+        state: {
+          registroExitoso: true
+        }
+      });
+
+    } catch (err) {
+      setError(
+        err.message || 'No se pudo completar el registro.'
+      );
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  return (
+    <AuthLayout
+      title="Bienvenido a casa"
+      subtitle="Crea tu cuenta y disfruta de lo mejor del campo."
+    >
+      <form onSubmit={submit} className="auth-form">
+
+        <label>
+          Nombre completo
+          <input
+            type="text"
+            required
+            maxLength={100}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder="Tu nombre"
+            autoComplete="name"
+          />
+        </label>
+
+        <label>
+          Correo electrónico
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="tu@correo.com"
+            autoComplete="email"
+          />
+        </label>
+
+        <label>
+          Contraseña
+          <input
+            type="password"
+            required
+            minLength={8}
+            maxLength={64}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Crea una contraseña"
+            autoComplete="new-password"
+          />
+        </label>
+
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          className="btn btn-primary btn-full"
+          disabled={cargando}
+        >
+          {cargando
+            ? 'Creando cuenta...'
+            : 'Crear mi cuenta'}
+        </button>
+
+        <p className="auth-switch">
+          ¿Ya tienes cuenta?{' '}
+          <Link to="/login">
+            Inicia sesión
+          </Link>
+        </p>
+
+      </form>
+    </AuthLayout>
+  );
+}
 
 export function Perfil() {
   const { usuario, logout } = useAuth();
@@ -255,10 +411,16 @@ export function Perfil() {
     );
   }
 
-  const cerrarSesion = () => {
-    logout();
-    navigate('/login');
-  };
+  
+const cerrarSesion = async () => {
+  try {
+    await logout();
+    navigate('/login', { replace: true });
+  } catch (error) {
+    console.error('Error al cerrar sesión:', error);
+    alert('No se pudo cerrar la sesión. Intenta nuevamente.');
+  }
+};
 
   return (
     <main className="profile-page container">
