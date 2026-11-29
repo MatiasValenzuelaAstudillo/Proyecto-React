@@ -3,11 +3,14 @@ import { BrowserRouter } from 'react-router-dom';
 import Header from './components/Header';
 import { CartProvider } from './context/CartContext';
 import { ProductosProvider } from './context/ProductosContext';
+import { AuthProvider } from './context/AuthContext';
 import Rutas from './routes';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    
+  <BrowserRouter>
+    <AuthProvider>
       <ProductosProvider>
         <CartProvider>
           <Header />
@@ -24,7 +27,9 @@ export default function App() {
           </footer>
         </CartProvider>
       </ProductosProvider>
-    </BrowserRouter>
+    </AuthProvider>
+  </BrowserRouter>
+
   );
 }
 
