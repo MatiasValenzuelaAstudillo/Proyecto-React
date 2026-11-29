@@ -4,5 +4,8 @@ public record LoginResponse(
     Integer id,
     String nombre,
     String email,
-    String rol
+    String rol,
+    String accessToken,
+    String tokenType
 ) {}
+

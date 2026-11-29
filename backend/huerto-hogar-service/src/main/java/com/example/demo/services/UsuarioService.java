@@ -21,13 +21,16 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
 
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @Transactional
@@ -88,7 +91,9 @@ public class UsuarioService {
             usuario.getId(),
             usuario.getNombre(),
             usuario.getEmail(),
-            usuario.getRol().name()
+            usuario.getRol().name(),
+            jwtService.generarToken(usuario),
+            "Bearer"
         );
     }
 
