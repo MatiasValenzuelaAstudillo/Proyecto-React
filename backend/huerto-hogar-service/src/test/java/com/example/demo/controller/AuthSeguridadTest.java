@@ -33,6 +33,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.example.demo.dto.LoginRequest;
+import com.example.demo.dto.LoginResponse;
+import org.springframework.http.MediaType;
+import static org.mockito.ArgumentMatchers.any;
+
 @WebMvcTest(AuthController.class)
 @Import(SecurityConfig.class)
 class AuthSeguridadTest {

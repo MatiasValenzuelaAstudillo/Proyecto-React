@@ -1,37 +1,61 @@
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
+
 export async function iniciarSesion(email, password) {
+  // Obtener el token CSRF antes del login
+  const csrf = await obtenerCsrfToken();
+
   let respuesta;
 
   try {
     respuesta = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-XSRF-TOKEN': csrf
       },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({
+        email,
+        password
+      })
     });
   } catch {
-    throw new Error('No se pudo conectar con el servidor.');
+    throw new Error(
+      'No se pudo conectar con el servidor.'
+    );
   }
 
   if (respuesta.status === 401) {
-    throw new Error('Correo o contraseña incorrectos.');
+    throw new Error(
+      'Correo o contraseña incorrectos.'
+    );
+  }
+
+  if (respuesta.status === 403) {
+    throw new Error(
+      'No se pudo validar la seguridad de la solicitud.'
+    );
   }
 
   if (!respuesta.ok) {
-    throw new Error('No se pudo iniciar sesión.');
+    throw new Error(
+      'No se pudo iniciar sesión.'
+    );
   }
 
   const datos = await respuesta.json();
 
   if (!datos.accessToken || !datos.rol) {
-    throw new Error('Respuesta de autenticación inválida.');
+    throw new Error(
+      'Respuesta de autenticación inválida.'
+    );
   }
 
   return datos;
 }
+
 
 
 async function obtenerCsrfToken() {
