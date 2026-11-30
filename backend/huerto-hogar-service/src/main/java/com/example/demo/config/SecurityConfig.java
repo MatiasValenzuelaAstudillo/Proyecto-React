@@ -22,22 +22,27 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
+            
             .csrf(csrf -> {
                 csrf.spa();
 
-                // CSRF para operaciones con refresh cookie
-                csrf.requireCsrfProtectionMatcher(request ->
-                    "POST".equals(request.getMethod()) &&
-                    (
-                        "/api/auth/refresh".equals(
-                            request.getServletPath()
-                        ) ||
-                        "/api/auth/logout".equals(
-                            request.getServletPath()
-                        )
-                    )
-                );
+                csrf.requireCsrfProtectionMatcher(request -> {
+
+                    // Comprobar que sea una petición POST
+                    if (!"POST".equals(request.getMethod())) {
+                        return false;
+                    }
+
+                    // Obtener la ruta sin el context path
+                    String ruta = request.getRequestURI()
+                        .substring(request.getContextPath().length());
+
+                    // Proteger renovación y cierre de sesión
+                    return "/api/auth/refresh".equals(ruta)
+                        || "/api/auth/logout".equals(ruta);
+                });
             })
+
 
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
